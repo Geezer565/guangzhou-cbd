@@ -1,0 +1,4 @@
+* text=auto eol=lf
+/index.html binary
+*.gz binary
+*.jpg binary

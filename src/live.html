@@ -1,0 +1,354 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><title>珠江新城 · 精细版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#14203a;color:white;font:14px "Microsoft Yahei",sans-serif;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,aside,footer,#msg{position:fixed}header{top:0;left:0;width:100%;padding:4vh 3.6vw 75px;pointer-events:none;background:linear-gradient(#0a152e80,transparent);text-shadow:0 1px 10px #13234a55}small{font:11px Arial;letter-spacing:4px}h1{font:normal 34px 'STSong','SimSun',serif;letter-spacing:6px;margin:9px 0}nav,aside{display:flex;background:#101c31bf;border:1px solid #fffcfc40;backdrop-filter:blur(16px);border-radius:28px;padding:5px;gap:3px}nav{left:50%;transform:translateX(-50%);bottom:6vh;white-space:nowrap}button{background:none;border:0;color:#fff;font:inherit;padding:10px 15px;border-radius:24px;cursor:pointer}button:hover{background:#ffffff30}button.on{background:#fce9ce;color:#263048}aside{top:4vh;right:3.6vw}aside button{padding:8px 12px}footer{width:100%;bottom:0;padding:0 3vw 1.8vh;display:flex;justify-content:space-between;font-size:11px;text-shadow:0 1px 4px #111;color:#fffd;pointer-events:none}a{color:inherit;pointer-events:auto;text-decoration:none}#msg{inset:48% 4% auto;text-align:center}.hide header,.hide nav,.hide footer span,.hide aside button:not(#hide){display:none}.hide aside{opacity:.22}.hide aside:hover{opacity:1}@media(max-width:780px){nav{width:94%;justify-content:center;flex-wrap:wrap;border-radius:19px;bottom:5vh}button{font-size:12px;padding:7px 9px}h1{font-size:22px}small{font-size:8px;letter-spacing:2px}aside button{padding:6px 7px}footer span{display:none}footer{justify-content:center}}
+#spots{position:fixed;right:4vw;top:calc(4vh + 58px);background:#112338df;border:1px solid #fff4;padding:8px;border-radius:16px;max-height:64vh;overflow:auto;backdrop-filter:blur(14px)}#spots button{display:block;width:100%;text-align:left}#spots[hidden],.hide #spots{display:none}header,footer{z-index:2}#spots,aside{z-index:4}@media(max-width:600px){aside{top:12vh}#spots{top:21vh;max-height:49vh}h1{margin:5px 0}}
+</style>
+<canvas></canvas><header><small>GUANGZHOU　/　珠江新城 · 精细版</small><h1>珠江新城</h1></header>
+<div id="spots" hidden></div><aside><button id="more">细节近看</button><button id="day">暮色</button><button id="spin">环绕</button><button id="hide">净览</button></aside>
+<nav></nav><footer><span>拖动旋转　滚轮缩放　右键平移　中键升降　双击复位</span><a href="https://www.openstreetmap.org/copyright" target="_blank">地图 © OpenStreetMap contributors</a></footer>
+<div id="msg">正在载入广州城…</div>
+<script>
+const $=x=>document.querySelector(x),cv=$('canvas'),g=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+const quad=`#version 300 es
+out vec2 uv;
+void main(){uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(uv*2.-1.,0.,1.);}`;
+const common=`
+precision highp float;
+uniform vec3 eye,front,right,up;
+uniform vec2 size,proj;
+uniform float flip,day,nearZ;
+const vec3 sunVec=vec3(-.672,-.479,.565);
+vec3 solar(vec3 p,vec3 center,float halfW){
+ vec3 w=p-center;
+ vec3 a=normalize(cross(vec3(0.,0.,1.),sunVec));
+ return vec3(dot(w,a)/halfW,dot(w,cross(sunVec,a))/halfW,-dot(w,sunVec)/2000.);
+}
+float random2(vec2 a){return fract(52.982*fract(dot(a,vec2(.06711056,.00583715))));}
+float cloud(vec2 uv){vec2 f=fract(uv),k=floor(uv);f=f*f*(3.-2.*f);return mix(mix(random2(k),random2(k+vec2(1,0)),f.x),mix(random2(k+vec2(0,1)),random2(k+1.),f.x),f.y);}
+vec3 sky(vec3 ray){
+ float h=max(0.,ray.z);
+ float t=clamp(.56-ray.x*.39-ray.y*.06,0.,1.);
+ vec3 top=vec3(.095,.20,.408);
+ vec3 horiz=mix(vec3(.71,.62,.75),vec3(1.,.729,.526),t);
+ vec3 c=mix(horiz,mix(vec3(.425,.505,.742),vec3(.92,.575,.535),t*t),smoothstep(-.02,.16,h));
+ c=mix(c,top,1.-exp(-3.8*h));
+ float sun=max(dot(ray,normalize(vec3(-.84,.57,.091))),0.);
+ vec3 blue=mix(vec3(.933,.953,.965),vec3(.19,.489,.793),1.-exp(-3.95*h));
+ vec2 q=ray.xy*vec2(3.6,5.4)/(.08+h);
+ float n=cloud(q)*.44+cloud(2.1*q)*.26+cloud(q*4.2)*.18+cloud(q*8.5)*.08+cloud(q*17.)*.04;
+ float mist=smoothstep(.48,.77,n)*smoothstep(.01,.17,h);
+ blue=mix(blue,vec3(.942,.96,.991),mist*.84)+.18*pow(max(dot(ray,sunVec),0.),18.);
+ c+=vec3(.26,.19,.085)*pow(sun,40.)+vec3(.6,.6,.58)*smoothstep(.999959,.999977,sun)+.18*mist;
+ return mix(c,blue,day);
+}
+`;
+const vertex=`#version 300 es
+`+common+`
+layout(location=0)in vec3 pos;layout(location=1)in vec3 norm;layout(location=2)in vec4 col;
+layout(location=3)in vec4 item;layout(location=4)in vec2 rot;
+uniform vec3 shadowCenter;uniform float span,shadowMode;
+out vec3 P;flat out vec3 N;flat out vec4 C;
+void main(){
+ mat2 r=mat2(rot.x,rot.y,-rot.y,rot.x);
+ P=vec3(r*pos.xy,pos.z)*item.w+item.xyz;N=vec3(r*norm.xy,norm.z);C=col;
+ if(shadowMode>.5){gl_Position=vec4(solar(P,shadowCenter,span),1.);return;}
+ vec3 v=P-eye; if(flip>0.)v.z=-8.-P.z-eye.z;
+ float d=dot(v,front);gl_Position=vec4(dot(v,right)*proj.x,dot(v,up)*proj.y,d*(1.+nearZ/7300.)-2.*nearZ,d);
+}`;
+const frag=`#version 300 es
+`+common+`
+in vec3 P;flat in vec3 N;flat in vec4 C;out vec4 color;
+uniform sampler2D refl;
+float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+uniform highp sampler2DShadow shadowTex;
+uniform vec3 shadowCenter;
+uniform float span;
+float seen(vec3 w,vec3 n){
+ vec3 coord=solar(w+n*.032,shadowCenter,span)*.5+.5;
+ if(any(greaterThan(abs(coord.xy-.5),vec2(.498))))return 1.;
+ vec2 a=vec2(.63,.24)/vec2(textureSize(shadowTex,0)),b=vec2(-a.y,a.x);
+ coord.z-=(.035+span*.00024*(1.-abs(dot(sunVec,n))))/4000.;
+ return .25*(texture(shadowTex,coord+vec3(a,0))+texture(shadowTex,coord-vec3(a,0))+texture(shadowTex,coord+vec3(b,0))+texture(shadowTex,coord-vec3(b,0)));
+}
+float grid(vec2 coord,float w){
+ vec2 a=max(fwidth(coord),vec2(.0001));
+ vec2 gap=abs(fract(coord+.5)-.5);
+ vec2 line=(1.-smoothstep(vec2(w),vec2(w)+a*.75,gap))*(1.-smoothstep(vec2(.12),vec2(.64),a));
+ return max(line.x,line.y);
+}
+void main(){
+ vec3 v=P-eye;float d=length(v);vec3 ray=v/d;
+ vec3 n=normalize(N);if(dot(n,ray)>0.)n=-n;
+ vec3 base=C.xyz/255.;int m=int(C.a+.5);
+ float high=smoothstep(-5.,180.,P.z);
+ float hd=d*(1.-.74*abs(ray.z));if(P.y>3250.&&P.z>0.&&m==0&&base.g>base.r*1.27)hd*=.745;float haze=1.-exp(-.000075*hd-.000000023*hd*hd);
+ float vis=seen(P,n);
+ float light=max(dot(n,sunVec),0.);
+ float nw=pow(.5+.5*n.z,1.25);
+ vec3 diffuse=mix(vec3(.37,.44,.57),vec3(.405,.477,.577),day)*(.76+.31*nw+.075*high)+mix(vec3(.55,.31,.19),vec3(.84,.742,.608),day)*light*vis;
+ vec3 c=base*diffuse;
+ float shine=0.;
+ vec2 uv=abs(n.z)>.58?P.xy:vec2(abs(n.x)>abs(n.y)?P.y:P.x,P.z);
+ float tex=noise(uv*1.2)*.075+noise(uv*.2)*.095+hash(floor(uv*69.))*.069-.12;
+ vec3 rr=reflect(ray,n);
+ if(m==1||m==2||m==7){
+  bool tower=m==7;
+  float u=(abs(n.x)>abs(n.y)?P.y:P.x)+.065*(abs(n.x)>abs(n.y)?P.x:P.y);
+  vec2 cell=vec2(u/(tower?1.52:(m==1?1.82:3.32)),P.z/(m==1?4.2:(m==7?4.46:3.28)));
+  vec2 f=fract(cell),id=floor(cell);
+  float a=hash(id+floor(P.xy*.034)),b=hash(vec2(floor(u*.048),id.y));
+  float blur=smoothstep(.28,1.35,max(fwidth(cell).x,fwidth(cell).y));
+  float gl=grid(cell,.028);
+  float on=smoothstep(.58,.74,.52*a+.48*b);
+  float tint=hash(vec2(id.x,8.66));
+  vec3 reflection=sky(rr)*vec3(.71,.872,.995);
+  float k=atan(rr.x,rr.y)*14.+.022*(tint-.5);
+  float skyline=.05+.21*hash(vec2(floor(k),8.));
+  float skylineMask=smoothstep(skyline-.017,skyline+.017,rr.z+.45*high+.17*day);
+  reflection=mix(vec3(.116,.19,.24)+.19*vec3(hash(vec2(floor(k),.2)))*(.76+.24*sin(P.z*1.41)),reflection,skylineMask);
+  c=mix(c,reflection,clamp((tower?.53:m==1?.47:.16)+.25*pow(1.-abs(dot(n,ray)),3.)+.093*(tint-.5),0.,.91));
+  c*=.82+.21*vis+.081*(a-.5);
+  float frame=smoothstep(.073,.12,f.y)*(1.-smoothstep(.81,.84,f.y));
+  float curtain=(.65+.35*smoothstep(.15,.23,f.x))*(.9+.1*cos(f.x*46.));
+  if(m==2){
+   float window=smoothstep(.11,.15,f.x)*(1.-smoothstep(.84,.88,f.x))*frame;
+   c=mix(base*diffuse,c*.65,mix(window,.5,blur));
+   frame*=window;
+  }else if(!tower||P.z>60.){
+   c*=.72+.28*mix(frame,.7,blur);
+   c=mix(c,vec3(.23,.32,.37),gl*.71);
+  }
+  float blinds=step(f.y,b*.24)*.09*(1.-blur);
+  c+=blinds+.032*curtain*(1.-blur);
+  c+=mix(frame*on,.17,blur*.9)*mix(vec3(.62,.77,1.),vec3(1.,.71,.39),step(.33,b))*(.52+.23*a)*(1.-.96*day);
+  shine=on*frame*.19*(1.-day);
+  c+=vec3(1.,.81,.57)*pow(max(dot(rr,sunVec),0.),240.)*vis*.9;
+ }else if(m==3||m==4){
+  c=mix(base*(m==3?1.03:1.1),vec3(.87,.904,.924)*diffuse+base*.052,day);shine=(m==3?.55:.92)*(1.-day);
+ }else if(m==5){
+  vec2 q=gl_FragCoord.xy/size;
+  float r=noise(P.xy*vec2(.12,1.03))-.5,s=noise(P.xy*vec2(.054,.39))-.5;
+  vec2 offs=vec2(.009*r,.073*r+.031*s)*clamp(690./d,.31,1.65);
+  vec3 ref=texture(refl,clamp(q+offs,.002,.998)).rgb;
+  c=mix(mix(vec3(.06,.14,.244),vec3(.105,.32,.357),day)*(.66+.34*vis),ref,.66-.39*abs(ray.z))*(1.+r*.21+s*.14);
+  c+=vec3(.64,.59,.44)*pow(max(dot(reflect(ray,normalize(vec3(.19*r,.38*s,1.))),sunVec),0.),220.)*vis;
+  haze*=.27;
+ }else if(m==8){
+  c=mix(c,sky(rr)*(.4+.58*smoothstep(-.6,.36,rr.z)),.28)+.48*pow(max(0.,dot(rr,sunVec)),64.)*vis;
+ }else if(m==9){
+  vec2 p=uv*vec2(1.24,.814);p.x+=floor(p.y)*.5;
+  c*=(1.+tex+.076*(hash(floor(p))-.5)-.32*grid(p,.007));
+ }else if(m==10){
+  c=base*(.48+.22*day+.31*vis+tex*.88)*vec3(.959,1.04,.98)*(.79+.35*light);
+  c*=.77+.23*smoothstep(.1,5.7,P.z);
+ }else if(m==11){
+  c=mix(c,sky(rr),.28)+.04*noise(uv*vec2(3.,17.));
+ }else if(m==12){
+  c*=1.+tex+.11*noise(uv*vec2(.8,21.))-.26*grid(uv*vec2(.41,6.),.018);
+ }else if(m==13){c*=1.+tex*.74;}
+ else if(m==14){c=mix(base,vec3(.14,.416,.793),.54+.39*sin(P.z*.35+P.y*.24))*(.77+.31*light);}
+ else c*=1.+tex*.52;
+ vec3 fog=mix(mix(vec3(.475,.502,.666),vec3(.602,.715,.81),day),sky(ray),smoothstep(2400.,6200.,hd));
+ c=mix(c,fog,haze*(1.-.28*high));
+ c=mix(c,sky(ray),smoothstep(3750.,6100.,hd));
+ color=vec4(c,shine*(1.-haze));
+}
+`;
+function program(a,b){
+ let p=g.createProgram();
+ for(let [s,t]of [[a,g.VERTEX_SHADER],[b,g.FRAGMENT_SHADER]]){
+  let h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);
+  if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));g.attachShader(p,h)
+ }g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw Error(g.getProgramInfoLog(p));return p
+}
+const bgfrag=`#version 300 es
+`+common+`
+in vec2 uv;out vec4 color;void main(){vec2 p=(uv*2.-1.)/proj;vec3 d=normalize(front+right*p.x+up*p.y);if(flip>0.)d.z=-d.z;color=vec4(sky(d),0.);}`;
+const postfrag=`#version 300 es
+precision highp float;uniform sampler2D src;in vec2 uv;out vec4 color;
+void main(){
+ vec4 a=textureLod(src,uv,0.);vec3 c=a.rgb;
+ for(int i=1;i<7;i++){vec4 q=textureLod(src,uv,float(i));c+=q.rgb*q.a*(.064+.015*float(i));}
+ c=clamp((c-.365)*1.066+.365,0.,1.);
+ c*=1.055-.30*dot(uv-.5,uv-.5);
+ color=vec4(c,1.);
+}`;
+let mesh,bg,post,vao,count,target,mirror;
+const loc=(p,k)=>g.getUniformLocation(p,k);
+function frame(){
+ const f=g.createFramebuffer(),tex=g.createTexture(),z=g.createRenderbuffer();
+ g.bindFramebuffer(g.FRAMEBUFFER,f);g.bindTexture(g.TEXTURE_2D,tex);
+ g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);for(let k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
+ g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tex,0);g.bindRenderbuffer(g.RENDERBUFFER,z);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,z);
+ return {f,tex,z}
+}
+const shots=[
+ ['两岸全景',1070,-2050,688,-43,589,191,22],
+ ['花城广场',-87,2090,385,-84,790,214,39],
+ ['广州塔',-502,629,208,-87,-109,280,51],
+ ['东西双塔',-470,208,226,-74,1180,229,40],
+ ['海心沙',519,-56,265,-85,461,41,32],
+ ['俯瞰中轴',-760,-653,1910,-72,660,40,51],
+ ['江上望城',1655,144,138,-100,477,164,34],
+ ['塔顶摩天轮',-51,-159,488,-87,-109,451,51],
+ ['球舱与轨道',-78,-137,460,-86,-129.6,449.3,38],
+ ['小蛮腰钢架',-35,-171,269,-87,-109,274,45],
+ ['东塔塔冠',175,928,535,53,1137,470,38],
+ ['西塔菱形外墙',-104,1010,364,-216,1138,337,40],
+ ['海心沙看台',-22,285,102,-212,447,29,49],
+ ['大剧院',-194,741,54,-291,865,21,48],
+ ['广东省博物馆',8,682,43,145,821,18,42],
+ ['广州图书馆',-126,884,37,55,982,23,37],
+ ['花城广场步道',-104,759,2.12,-112,820,10,56],
+ ['花池与导视',-66,795,2.2,-60.5,804,1.91,51],
+ ['音乐喷泉',-84,1084,8,-86,1142,3,43],
+ ['海心桥',-438,74,59,-632,126,24,45],
+ ['珠江游船',-221,142,11,-253,177,1,39],
+ ['江畔长椅',-74,21.5,1.87,-84,25,1.46,48],
+ ['猎德大桥',1093,38,91,870,322,49,44],
+ ['广场望塔',-88,993,2.08,-87,-109,260,40],
+ ['浮岛湖',-141,1610,70,-84,1776,1,59],
+ ['树下座椅',-55.8,816,1.97,-54.3,838,2.95,54],
+ ['花池近看',-59.9,798.2,1.79,-57.68,800.2,1.44,41],
+ ['从塔顶望中轴',-87,-28,452,-88,873,149,55]
+];
+const [ranges,items]=DATAJSON;
+let instances,shadow,dep,shProgram,day=1,shadowIdx=-1,span,anchor;
+function setupShadow(){
+ dep=g.createTexture();g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,dep);
+ g.texStorage2D(g.TEXTURE_2D,1,g.DEPTH_COMPONENT24,4096,4096);
+ for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.LINEAR);
+ g.texParameteri(g.TEXTURE_2D,g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE);
+ shadow=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,shadow);
+ g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,dep,0);
+ g.drawBuffers([g.NONE]);g.readBuffer(g.NONE);
+ if(g.checkFramebufferStatus(g.FRAMEBUFFER)!=g.FRAMEBUFFER_COMPLETE)throw Error('阴影未能加载');
+ g.activeTexture(g.TEXTURE0);
+ shProgram=program(vertex,`#version 300 es
+ precision highp float;void main(){}`);
+ g.bindVertexArray(vao);
+ instances=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,instances);
+ g.bufferData(g.ARRAY_BUFFER,(items.length+1)*24,g.DYNAMIC_DRAW);
+ for(let [k,n,o]of [[3,4,0],[4,2,16]]){
+  g.enableVertexAttribArray(k);g.vertexAttribPointer(k,n,g.FLOAT,false,24,o);g.vertexAttribDivisor(k,1)
+ }
+ g.useProgram(mesh);g.uniform1i(loc(mesh,'shadowTex'),1)
+}
+function batch(p,eye,front,pass){
+ const sh=p===shProgram;
+ g.useProgram(p);g.bindVertexArray(vao);g.enable(g.DEPTH_TEST);
+ g.uniform1f(loc(p,'shadowMode'),sh?1:0);
+ g.uniform3fv(loc(p,'shadowCenter'),anchor);g.uniform1f(loc(p,'span'),span);
+ g.bindBuffer(g.ARRAY_BUFFER,instances);
+ g.bufferSubData(g.ARRAY_BUFFER,0,new Float32Array([0,0,0,1,1,0]));
+ let trees={};
+ for(let key in ranges){
+  if(key[0]==='@'||(sh||pass)&&key.includes('江水'))continue;
+  let [a,n,x,y,z,r]=ranges[key];
+  if(!sh&&(x-eye[0])*front[0]+(y-eye[1])*front[1]+((pass?-8-z:z)-eye[2])*front[2]<-r-5)continue;
+  if(sh&&Math.hypot(x-anchor[0],y-anchor[1])>r+span*2.1+z*2)continue;
+  g.drawArraysInstanced(g.TRIANGLES,a,n,1)
+ }
+ for(let [kind,x,y,z,k,r] of items){
+  let dx=x-eye[0],dy=y-eye[1],ds=dx*dx+dy*dy;
+  if(sh){if(Math.abs(x-anchor[0])>span*1.52+20||Math.abs(y-anchor[1])>span*1.52+20)continue}
+  else if(dx*front[0]+dy*front[1]+((pass?-8-z:z)-eye[2])*front[2]<-14)continue;
+  if(!sh){
+   let dz=(pass?-8-z:z)-eye[2],depth=dx*front[0]+dy*front[1]+dz*front[2];
+   let fw=Math.tan(fov)*Math.max(innerWidth/innerHeight,.97);
+   if(Math.abs(dx*Math.cos(yaw)+dy*Math.sin(yaw))>(depth+19)*fw+19)continue;
+  }
+  if(ds<3000&&eye[2]<55&&(kind==='broad'||kind==='broad2'))kind='detail';
+  if(ds<3000&&eye[2]<55&&kind==='kapok')kind='blossom';
+  if(ds<39200&&eye[2]<132&&['grove','grove2','compact'].includes(kind))kind=kind==='grove2'?'broad':'broad2';
+  (trees[kind]??=[]).push(x,y,z,k,Math.cos(r),Math.sin(r))
+ }
+ for(let [kind,data]of Object.entries(trees)){
+  let [a,n]=ranges['@/'+kind];g.bufferSubData(g.ARRAY_BUFFER,0,new Float32Array(data));
+  g.drawArraysInstanced(g.TRIANGLES,a,n,data.length/6)
+ }
+}
+function shade(eye,front){
+ if(shadowIdx===idx&&Math.hypot(...anchor.map((v,i)=>v-center[i]))<span*.45)return;
+ anchor=center.slice();shadowIdx=idx;span=dist<120?185:dist<420?510:2070;
+ g.bindFramebuffer(g.FRAMEBUFFER,shadow);g.viewport(0,0,4096,4096);g.clear(g.DEPTH_BUFFER_BIT);
+ g.enable(g.POLYGON_OFFSET_FILL);g.polygonOffset(1.4,2);
+ batch(shProgram,eye,front,false);g.disable(g.POLYGON_OFFSET_FILL)
+}
+$('#day').onclick=()=>{day=1-day;$('#day').textContent=day?'暮色':'白天';dirty=true}
+$('#more').onclick=()=>{$('#spots').hidden=!$('#spots').hidden;$('#more').classList.toggle('on',!$('#spots').hidden)}
+
+
+let center,dist,yaw,pitch,fov,auto=false,ready=false,dirty=true,prev=0,idx=0;
+function select(i){
+ idx=i;let [name,x,y,z,a,b,c,f]=shots[i];center=[a,b,c];dist=Math.hypot(x-a,y-b,z-c);yaw=Math.atan2(x-a,b-y);pitch=Math.asin((z-c)/dist);fov=f*Math.PI/360;
+ document.querySelectorAll('button[data-shot]').forEach((el,j)=>el.classList.toggle('on',i==Number(el.dataset.shot)));dirty=true;
+}
+shots.forEach(([name],i)=>{let el=document.createElement('button');el.textContent=name;el.dataset.shot=i;el.onclick=()=>{stopSpin();select(i);$('#spots').hidden=true;$('#more').classList.remove('on')};$(i<7?'nav':'#spots').append(el)});select(0)
+function draw(){
+ if(!ready)return;
+ let sc=Math.min(devicePixelRatio*1.6,2,3590/innerWidth,2210/innerHeight);
+ const w=Math.round(innerWidth*sc),h=Math.round(innerHeight*sc);
+ if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
+ let t=Math.min(1.52,Math.max(Math.asin(Math.max(-.995,Math.min(.995,(.84-center[2])/dist))),pitch)),s=Math.sin(yaw),c=Math.cos(yaw),b=Math.sin(t),a=Math.cos(t);
+ let front=[-s*a,c*a,-b],right=[c,s,0],up=[-s*b,c*b,a],eye=center.map((v,k)=>v-front[k]*dist);
+ let scale=1/Math.tan(fov)*Math.min(1,w/h*(idx===2?1.72:1.04));
+ shade(eye,front);for(let pass of [1,0]){
+  let T=pass?mirror:target,W=pass?Math.ceil(w*.55):w,H=pass?Math.ceil(h*.55):h;
+  g.bindFramebuffer(g.FRAMEBUFFER,T.f);
+  if(W!=T.w||H!=T.h){
+   T.w=W;T.h=H;g.bindTexture(g.TEXTURE_2D,T.tex);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,W,H,0,g.RGBA,g.UNSIGNED_BYTE,null);
+   g.bindRenderbuffer(g.RENDERBUFFER,T.z);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT24,W,H)
+  }
+  g.viewport(0,0,W,H);g.clear(g.DEPTH_BUFFER_BIT);g.bindTexture(g.TEXTURE_2D,pass?null:mirror.tex);
+  for(let p of [bg,mesh]){
+   g.useProgram(p);
+   for(let [key,v] of Object.entries({eye,front,up,right}))g.uniform3fv(loc(p,key),v);
+   g.uniform2f(loc(p,'proj'),scale*h/w,scale);g.uniform2f(loc(p,'size'),W,H);g.uniform1f(loc(p,'flip'),pass);g.uniform1f(loc(p,'nearZ'),dist<24?.076:dist<150?.28:dist<500?1.18:3.6);g.uniform1f(loc(p,'day'),day);
+   if(p==bg){g.disable(g.DEPTH_TEST);g.bindVertexArray(null);g.drawArrays(g.TRIANGLES,0,3)}
+   else{batch(p,eye,front,pass)}
+  }
+ }
+ g.bindFramebuffer(g.FRAMEBUFFER,null);g.disable(g.DEPTH_TEST);g.bindVertexArray(null);g.useProgram(post);
+ g.bindTexture(g.TEXTURE_2D,target.tex);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+ g.drawArrays(g.TRIANGLES,0,3);dirty=false;
+}
+function tick(t){if(auto){yaw+=Math.min(.12,(t-prev)/1000)*.117;dirty=true}prev=t;if(dirty)draw();requestAnimationFrame(tick)}
+function stopSpin(){auto=false;$('#spin').textContent='环绕'}
+$('#spin').onclick=()=>{if(auto)stopSpin();else{auto=true;$('#spin').textContent='暂停'}}
+$('#hide').onclick=()=>{$('#hide').textContent=document.body.classList.toggle('hide')?'菜单':'净览'}
+onresize=()=>dirty=true;
+let aim=null;
+cv.addEventListener('mousedown',e=>{if(e.button===1)aim=e.clientY});onmouseup=()=>aim=null;
+cv.addEventListener('mousemove',e=>{if(aim!=null){center[2]=Math.max(.8,center[2]+(e.clientY-aim)*dist*.0014);aim=e.clientY;dirty=true}});cv.ondblclick=()=>{stopSpin();select(idx)};cv.oncontextmenu=e=>e.preventDefault()
+function zoom(x){dist=Math.min(5800,Math.max(1.4,dist*x));dirty=true}
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
+let pts=new Map();
+cv.onpointerdown=e=>{stopSpin();cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])}
+cv.onlostpointercapture=e=>pts.delete(e.pointerId)
+cv.onpointermove=e=>{
+ if(!pts.has(e.pointerId))return
+ let [x,y]=pts.get(e.pointerId),u=e.clientX,v=e.clientY;
+ if(pts.size==2){let [a,b]=[...pts].find(q=>q[0]!=e.pointerId)[1];zoom(Math.hypot(x-a,y-b)/Math.max(1,Math.hypot(u-a,v-b)))}
+ else if(e.buttons==2||e.shiftKey){let k=dist*2*Math.tan(fov)/innerHeight;
+ center[0]+=k*((x-u)*Math.cos(yaw)-(v-y)*Math.sin(yaw));center[1]+=k*((x-u)*Math.sin(yaw)+(v-y)*Math.cos(yaw))}
+ else{yaw-=(u-x)*.005;pitch=Math.max(-1.48,Math.min(1.51,pitch+(v-y)*.004))}
+ pts.set(e.pointerId,[u,v]);dirty=true
+}
+onkeydown=e=>{if(e.key=='Escape'&&document.body.classList.contains('hide'))$('#hide').click();if(e.key>='1'&&e.key<='7')select(+e.key-1)}
+async function init(){
+ if(!g)throw Error('请在支持 WebGL 2 的浏览器中打开')
+ mesh=program(vertex,frag);bg=program(quad,bgfrag);post=program(quad,postfrag);
+ let raw=Uint8Array.fromBase64?Uint8Array.fromBase64($('#data').textContent):Uint8Array.from(atob($('#data').textContent),c=>c.charCodeAt(0))
+ let bytes=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ vao=g.createVertexArray();g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,bytes,g.STATIC_DRAW)
+ count=bytes.byteLength/20;
+ for(let [i,n,t,b,o] of [[0,3,g.FLOAT,false,0],[1,3,g.BYTE,true,12],[2,4,g.UNSIGNED_BYTE,false,16]]){
+ g.enableVertexAttribArray(i);g.vertexAttribPointer(i,n,t,b,20,o)}
+ target=frame();mirror=frame();setupShadow();ready=true;draw();$('#msg').hidden=true;requestAnimationFrame(tick)
+}
+onload=()=>init().catch(e=>{$('#msg').textContent=e.message;console.error(e)})
+</script><script id="data" type="application/octet-stream">DATAHERE</script></html>
+
+

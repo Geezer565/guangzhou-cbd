@@ -1,0 +1,10 @@
+/build/
+__pycache__/
+*.py[cod]
+*.blend*
+*.mp4
+/src/score.wav
+/珠江初光_封面.jpg
+.venv/
+.DS_Store
+Thumbs.db
