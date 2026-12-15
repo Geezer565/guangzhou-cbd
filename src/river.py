@@ -1,29 +1,3 @@
-part('04 珠江/北岸亲水平台')
-# smooth, continuously curved wooden deck
-p=way(1024168459)
-part('06 桥梁/海心桥 · 木桥面、护栏与吊索')
-for _ in range(3):p=[p[0]]+[seg(a,b,t)for a,b in zip(p,p[1:]) for t in (.25,.75)]+[p[-1]]
-def deck(y):return .46+13.02*max(0,sin(pi*(y+11)/278))**1.34
-def edge(i,s,h):
- a,b=p[max(0,i-1)],p[min(len(p)-1,i+1)]
- u,v=b[0]-a[0],b[1]-a[1];x,y=p[i];w=hypot(u,v)
- return (x+s*v/w,y-s*u/w,deck(y)+h)
-for i in range(len(p)-1):
- for s,t,h,c in [(-6,-4,0,stone),(-4,4,0,wood),(4,6,0,stone),(-6,6,-1.53,white)]:
-  face([edge(i,s,h),edge(i,t,h),edge(i+1,t,h),edge(i+1,s,h)],c)
- for s in (-1,1):
-  face([edge(i,s*6,0),edge(i+1,s*6,0),edge(i+1,s*5,-1.55),edge(i,s*5,-1.55)],sil)
-  for h,r,c in [(0,.18,white),(.34,.028,steel),(.59,.028,steel),(.85,.028,steel),(1.18,.068,wood),(-.33,.093,lamp)]:
-   beam(edge(i,s*6,h),edge(i+1,s*6,h),r,c)
-  beam(edge(i,s*6,0),edge(i,s*6,1.18),.04,metal)
-arch=[]
-for i in range(71):
- t=i/70;y=237-235*t;x=-582-65*sin(pi*t)-15*t;z=-2+62*(sin(pi*t)**.83)
- arch.append((x,y,z))
- if i%2==1 and 3<i<67:
-  j=min(range(len(p)),key=lambda j:abs(p[j][1]-y)+.35*abs(p[j][0]-x))
-  beam((x,y,z),edge(j,5.7,.02),.092,steel,6)
-rail(arch,2.17,white,12);rail([(x,y,z+2.14)for x,y,z in arch],.15,milk)
 part('04 珠江/广州塔码头 · 亲水步道')
 for a,b in zip(south,south[1:]):
  if min(a[0],b[0])>257 or max(a[0],b[0])<-474:continue

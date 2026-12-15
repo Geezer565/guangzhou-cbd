@@ -8,3 +8,8 @@ __pycache__/
 .venv/
 .DS_Store
 Thumbs.db
+*.webm
+*.mov
+/实拍出处与对照时间表.txt
+/地标近景/
+/珠江两岸*.jpg

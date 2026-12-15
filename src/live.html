@@ -2,6 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#14203a;color:white;font:14px "Microsoft Yahei",sans-serif;overflow:hidden}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,aside,footer,#msg{position:fixed}header{top:0;left:0;width:100%;padding:4vh 3.6vw 75px;pointer-events:none;background:linear-gradient(#0a152e80,transparent);text-shadow:0 1px 10px #13234a55}small{font:11px Arial;letter-spacing:4px}h1{font:normal 34px 'STSong','SimSun',serif;letter-spacing:6px;margin:9px 0}nav,aside{display:flex;background:#101c31bf;border:1px solid #fffcfc40;backdrop-filter:blur(16px);border-radius:28px;padding:5px;gap:3px}nav{left:50%;transform:translateX(-50%);bottom:6vh;white-space:nowrap}button{background:none;border:0;color:#fff;font:inherit;padding:10px 15px;border-radius:24px;cursor:pointer}button:hover{background:#ffffff30}button.on{background:#fce9ce;color:#263048}aside{top:4vh;right:3.6vw}aside button{padding:8px 12px}footer{width:100%;bottom:0;padding:0 3vw 1.8vh;display:flex;justify-content:space-between;font-size:11px;text-shadow:0 1px 4px #111;color:#fffd;pointer-events:none}a{color:inherit;pointer-events:auto;text-decoration:none}#msg{inset:48% 4% auto;text-align:center}.hide header,.hide nav,.hide footer span,.hide aside button:not(#hide){display:none}.hide aside{opacity:.22}.hide aside:hover{opacity:1}@media(max-width:780px){nav{width:94%;justify-content:center;flex-wrap:wrap;border-radius:19px;bottom:5vh}button{font-size:12px;padding:7px 9px}h1{font-size:22px}small{font-size:8px;letter-spacing:2px}aside button{padding:6px 7px}footer span{display:none}footer{justify-content:center}}
 #spots{position:fixed;right:4vw;top:calc(4vh + 58px);background:#112338df;border:1px solid #fff4;padding:8px;border-radius:16px;max-height:64vh;overflow:auto;backdrop-filter:blur(14px)}#spots button{display:block;width:100%;text-align:left}#spots[hidden],.hide #spots{display:none}header,footer{z-index:2}#spots,aside{z-index:4}@media(max-width:600px){aside{top:12vh}#spots{top:21vh;max-height:49vh}h1{margin:5px 0}}
+#spots:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(122px,1fr));gap:2px}#spots button{font-size:13px}#spots button.on{font-weight:bold}
+@media(max-width:470px){#spots button{font-size:12px}#spots{max-width:88vw}}
 </style>
 <canvas></canvas><header><small>GUANGZHOU　/　珠江新城 · 精细版</small><h1>珠江新城</h1></header>
 <div id="spots" hidden></div><aside><button id="more">细节近看</button><button id="day">暮色</button><button id="spin">环绕</button><button id="hide">净览</button></aside>
@@ -16,7 +18,8 @@ const common=`
 precision highp float;
 uniform vec3 eye,front,right,up;
 uniform vec2 size,proj;
-uniform float flip,day,nearZ;
+uniform float flip,day,nearZ,mirrorLevel;
+uniform highp int district;
 const vec3 sunVec=vec3(-.672,-.479,.565);
 vec3 solar(vec3 p,vec3 center,float halfW){
  vec3 w=p-center;
@@ -51,8 +54,15 @@ out vec3 P;flat out vec3 N;flat out vec4 C;
 void main(){
  mat2 r=mat2(rot.x,rot.y,-rot.y,rot.x);
  P=vec3(r*pos.xy,pos.z)*item.w+item.xyz;N=vec3(r*norm.xy,norm.z);C=col;
+ if(district>=5&&timer>0.){
+  float index=float(district-5);
+  float h=.68+.23*sin(timer*(1.91+index*.18)+index*1.59)+.09*sin(timer*3.25+index*.25);
+  float drift=max(0.,P.z-.845);
+  P.xy+=drift*.034*vec2(.5+.39*sin(P.z*1.12+timer*1.72+P.x*.44),.29*cos(timer*1.29+P.z*.9+P.y));
+  P.z=.845+drift*h;
+ }
  if(shadowMode>.5){gl_Position=vec4(solar(P,shadowCenter,span),1.);return;}
- vec3 v=P-eye; if(flip>0.)v.z=-8.-P.z-eye.z;
+ vec3 v=P-eye; if(flip>0.)v.z=2.*mirrorLevel-P.z-eye.z;
  float d=dot(v,front);gl_Position=vec4(dot(v,right)*proj.x,dot(v,up)*proj.y,d*(1.+nearZ/7300.)-2.*nearZ,d);
 }`;
 const frag=`#version 300 es
@@ -184,11 +194,15 @@ function frame(){
  return {f,tex,z}
 }
 const shots=[
+ ['广场中轴',-110,645,192,-86,1040,22,44],
+ ['音乐喷泉',-57,1090,19,-86,1142,6,38],
+ ['花城汇入口',-76,1374,21,-84,1406,-1,47],
+ ['下沉庭院',-86,1402,-1.46,-84,1431,0.14,48],
  ['两岸全景',1070,-2050,688,-43,589,191,22],
- ['花城广场',-87,2090,385,-84,790,214,39],
+ ['广场望江',-87,2090,385,-84,790,214,39],
  ['广州塔',-502,629,208,-87,-109,280,51],
  ['东西双塔',-470,208,226,-74,1180,229,40],
- ['海心沙',519,-56,265,-85,461,41,32],
+ ['海心沙全岛',-116,37,695,-21,443,19,45],
  ['俯瞰中轴',-760,-653,1910,-72,660,40,51],
  ['江上望城',1655,144,138,-100,477,164,34],
  ['塔顶摩天轮',-51,-159,488,-87,-109,451,51],
@@ -196,22 +210,39 @@ const shots=[
  ['小蛮腰钢架',-35,-171,269,-87,-109,274,45],
  ['东塔塔冠',175,928,535,53,1137,470,38],
  ['西塔菱形外墙',-104,1010,364,-216,1138,337,40],
- ['海心沙看台',-22,285,102,-212,447,29,49],
+ ['亚运帆屏',43,322,78,-178,450,34,39],
  ['大剧院',-194,741,54,-291,865,21,48],
  ['广东省博物馆',8,682,43,145,821,18,42],
  ['广州图书馆',-126,884,37,55,982,23,37],
  ['花城广场步道',-104,759,2.12,-112,820,10,56],
  ['花池与导视',-66,795,2.2,-60.5,804,1.91,51],
- ['音乐喷泉',-84,1084,8,-86,1142,3,43],
- ['海心桥',-438,74,59,-632,126,24,45],
+ ['木棉花坛',-79,670,28,-88,704,1.4,45],
+ ['海心桥',-417,78,78,-624,121,19,39],
  ['珠江游船',-221,142,11,-253,177,1,39],
  ['江畔长椅',-74,21.5,1.87,-84,25,1.46,48],
- ['猎德大桥',1093,38,91,870,322,49,44],
+ ['猎德大桥',1082,26,101,872,318,50,34],
  ['广场望塔',-88,993,2.08,-87,-109,260,40],
  ['浮岛湖',-141,1610,70,-84,1776,1,59],
  ['树下座椅',-55.8,816,1.97,-54.3,838,2.95,54],
  ['花池近看',-59.9,798.2,1.79,-57.68,800.2,1.44,41],
- ['从塔顶望中轴',-87,-28,452,-88,873,149,55]
+ ['从塔顶望中轴',-87,-28,452,-88,873,149,55],
+ ['赤岗塔',-213,-687,33,-272,-627,29,42],
+ ['古今双塔',-293,-763,18,-260,-597,74,57],
+ ['贝壳桥塔',896,94,43,870,322,66,36],
+ ['花舟步道',-655,87,16.01,-663,123,17.41,57],
+ ['英迪格酒店',465,266,101,326,443,9,39],
+ ['广州塔广场',-224,-598,170,-91,-367,6,47],
+ ['广州艺术博物院',173,-566,81,76,-695,16,41],
+ ['第二少年宫',-137,903,55,-232,992,15,43],
+ ['珠江城大厦',-89,1701,301,-251,1856,203,63],
+ ['猎德江景',1378,145,121,865,332,63,33],
+ ['海心桥花径', -661.36, 95, 16.32, -657, 112, 16.91, 49],
+ ['音乐喷泉近看', -83, 1117, 2.1, -86, 1143, 6.21, 47],
+ ['海心沙码头', 419, 292, 30, 247, 373, 2, 31],
+ ['广州大桥', -1303, -81, 98, -1007, 129, 22, 37],
+ ['赤岗塔檐', -253, -647, 43, -272, -627, 40, 42],
+ ['少年宫前庭', -207, 944, 8, -254, 989, 12, 45],
+ ['桥上望江', -655.1, 110, 16.6, -650, 127, 16.33, 51],
 ];
 const [ranges,items]=DATAJSON;
 let instances,shadow,dep,shProgram,day=1,shadowIdx=-1,span,anchor;
@@ -243,13 +274,19 @@ function batch(p,eye,front,pass){
  g.bindBuffer(g.ARRAY_BUFFER,instances);
  g.bufferSubData(g.ARRAY_BUFFER,0,new Float32Array([0,0,0,1,1,0]));
  let trees={};
+ const district=loc(p,'district');let prevZone=-1;
+ const jets=['主喷','花冠','交织','外弧'];
  for(let key in ranges){
   if(key[0]==='@'||(sh||pass)&&key.includes('江水'))continue;
   let [a,n,x,y,z,r]=ranges[key];
   if(!sh&&(x-eye[0])*front[0]+(y-eye[1])*front[1]+((pass?-8-z:z)-eye[2])*front[2]<-r-5)continue;
   if(sh&&Math.hypot(x-anchor[0],y-anchor[1])>r+span*2.1+z*2)continue;
+  let zone=key.startsWith('15 花城广场/喷泉水柱')?5+jets.findIndex(s=>key.endsWith(s)):
+   key.startsWith('15 ')?1:key.startsWith('16 ')?2:/^0[78] /.test(key)?3:key.startsWith('02 ')?4:0;
+  if(zone!==prevZone){g.uniform1i(district,zone);prevZone=zone}
   g.drawArraysInstanced(g.TRIANGLES,a,n,1)
  }
+ g.uniform1i(district,0);
  for(let [kind,x,y,z,k,r] of items){
   let dx=x-eye[0],dy=y-eye[1],ds=dx*dx+dy*dy;
   if(sh){if(Math.abs(x-anchor[0])>span*1.52+20||Math.abs(y-anchor[1])>span*1.52+20)continue}
@@ -285,15 +322,18 @@ function select(i){
  idx=i;let [name,x,y,z,a,b,c,f]=shots[i];center=[a,b,c];dist=Math.hypot(x-a,y-b,z-c);yaw=Math.atan2(x-a,b-y);pitch=Math.asin((z-c)/dist);fov=f*Math.PI/360;
  document.querySelectorAll('button[data-shot]').forEach((el,j)=>el.classList.toggle('on',i==Number(el.dataset.shot)));dirty=true;
 }
-shots.forEach(([name],i)=>{let el=document.createElement('button');el.textContent=name;el.dataset.shot=i;el.onclick=()=>{stopSpin();select(i);$('#spots').hidden=true;$('#more').classList.remove('on')};$(i<7?'nav':'#spots').append(el)});select(0)
+const quick=[0,1,8,23,26,32,4];
+const menu=[42,43,44,45,46,47,48,33,34,35,16,36,37,38,39,40,41,2,3,...Array.from({length:32},(_,i)=>i).filter(i=>!quick.includes(i)&&![2,3,16].includes(i))];
+[...quick,...menu].forEach(i=>{let name=shots[i][0];let el=document.createElement('button');el.textContent=name;el.dataset.shot=i;el.onclick=()=>{stopSpin();select(i);$('#spots').hidden=true;$('#more').classList.remove('on')};$(quick.includes(i)?'nav':'#spots').append(el)});select(0)
 function draw(){
  if(!ready)return;
  let sc=Math.min(devicePixelRatio*1.6,2,3590/innerWidth,2210/innerHeight);
  const w=Math.round(innerWidth*sc),h=Math.round(innerHeight*sc);
  if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}
- let t=Math.min(1.52,Math.max(Math.asin(Math.max(-.995,Math.min(.995,(.84-center[2])/dist))),pitch)),s=Math.sin(yaw),c=Math.cos(yaw),b=Math.sin(t),a=Math.cos(t);
+ let t=Math.min(1.52,Math.max(Math.asin(Math.max(-.995,Math.min(.995,((idx===3?-2.67:.84)-center[2])/dist))),pitch)),s=Math.sin(yaw),c=Math.cos(yaw),b=Math.sin(t),a=Math.cos(t);
  let front=[-s*a,c*a,-b],right=[c,s,0],up=[-s*b,c*b,a],eye=center.map((v,k)=>v-front[k]*dist);
- let scale=1/Math.tan(fov)*Math.min(1,w/h*(idx===2?1.72:1.04));
+ let scale=1/Math.tan(fov)*Math.min(1,w/h*(idx===6?1.72:1.04));
+ let plane=dist<320&&Math.hypot(center[0]-76,center[1]+695)<90?.49:dist<190&&Math.hypot(center[0]+86,center[1]-1142)<42?.845:-4;
  shade(eye,front);for(let pass of [1,0]){
   let T=pass?mirror:target,W=pass?Math.ceil(w*.55):w,H=pass?Math.ceil(h*.55):h;
   g.bindFramebuffer(g.FRAMEBUFFER,T.f);
@@ -305,7 +345,7 @@ function draw(){
   for(let p of [bg,mesh]){
    g.useProgram(p);
    for(let [key,v] of Object.entries({eye,front,up,right}))g.uniform3fv(loc(p,key),v);
-   g.uniform2f(loc(p,'proj'),scale*h/w,scale);g.uniform2f(loc(p,'size'),W,H);g.uniform1f(loc(p,'flip'),pass);g.uniform1f(loc(p,'nearZ'),dist<24?.076:dist<150?.28:dist<500?1.18:3.6);g.uniform1f(loc(p,'day'),day);
+   g.uniform2f(loc(p,'proj'),scale*h/w,scale);g.uniform2f(loc(p,'size'),W,H);g.uniform1f(loc(p,'flip'),pass);g.uniform1f(loc(p,'mirrorLevel'),plane);g.uniform1f(loc(p,'nearZ'),dist<24?.076:dist<150?.28:dist<500?1.18:3.6);g.uniform1f(loc(p,'day'),day);
    if(p==bg){g.disable(g.DEPTH_TEST);g.bindVertexArray(null);g.drawArrays(g.TRIANGLES,0,3)}
    else{batch(p,eye,front,pass)}
   }
@@ -336,7 +376,7 @@ cv.onpointermove=e=>{
  else{yaw-=(u-x)*.005;pitch=Math.max(-1.48,Math.min(1.51,pitch+(v-y)*.004))}
  pts.set(e.pointerId,[u,v]);dirty=true
 }
-onkeydown=e=>{if(e.key=='Escape'&&document.body.classList.contains('hide'))$('#hide').click();if(e.key>='1'&&e.key<='7')select(+e.key-1)}
+onkeydown=e=>{if(e.key=='Escape'&&document.body.classList.contains('hide'))$('#hide').click();if(e.key>='1'&&e.key<='7')select(quick[+e.key-1])}
 async function init(){
  if(!g)throw Error('请在支持 WebGL 2 的浏览器中打开')
  mesh=program(vertex,frag);bg=program(quad,bgfrag);post=program(quad,postfrag);

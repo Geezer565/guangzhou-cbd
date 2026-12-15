@@ -1,5 +1,10 @@
 from config import *
-from flight import *
+river_film=os.getenv('GZ_FILM')=='river'
+if river_film:
+ from flight_river import *
+else:
+ from flight import *
+walk_shots=(4,) if river_film else (6,7)
 from PIL import Image,ImageFont,ImageDraw,ImageFilter
 import moderngl as gl, sys,subprocess as sp,json,time,assemble
 W=int(os.getenv('W',1024));H=W*9//16;fps=24
@@ -56,8 +61,8 @@ def label(end):
  size=(W,H);im=Image.new('RGBA',size);p=ImageDraw.Draw(im)
  def font(name,px):return ImageFont.truetype('C:/Windows/Fonts/'+name,max(9,round(W*px/1920)))
  if not end:
-  p.text((W*.061,H*.733),'珠 江 新 城',font=font('simsun.ttc',65),fill=(255,250,239,252))
-  p.text((W*.063,H*.816),'G U A N G Z H O U    /    P E A R L   R I V E R',font=font('arial.ttf',15),fill=(255,245,229,237))
+  p.text((W*.061,H*.733),'珠 江 两 岸' if river_film else '珠 江 新 城',font=font('simsun.ttc',65),fill=(255,250,239,252))
+  p.text((W*.063,H*.816),'G U A N G Z H O U    /    T W O   B A N K S' if river_film else 'G U A N G Z H O U    /    P E A R L   R I V E R',font=font('arial.ttf',15),fill=(255,245,229,237))
   p.line((W*.063,H*.712,W*.099,H*.712),fill=(255,220,162,243),width=max(1,round(W/850)))
  else:
   p.text((W*.96,H*.944),'广州 · 珠江新城   /   三维漫游      地图数据 © OpenStreetMap contributors   ·   openstreetmap.org/copyright',font=font('msyh.ttc',17),anchor='rs',fill=(250,249,244,224))
@@ -73,6 +78,12 @@ attributes=[(buf,'3f 3i1 1u1 4u1','pos','norm','walker','col'),(loc,'4f 2f /i','
 vaos=[ctx.vertex_array(p,attributes,skip_errors=True) for p in (prog,shadow)]
 single=np.array([0,0,0,1,1,0],'f')
 origin=np.array([0,650,130.])
+def level(j):
+ e,c,_,_=camera(j,.5)
+ d=np.linalg.norm(e-c)
+ if d<320 and np.linalg.norm(c[:2]-[76,-695])<90:return .49
+ if d<190 and np.linalg.norm(c[:2]-[-86,1142])<42:return .845
+ return -4.
 def elements(j,mode):
  # Determine the union of the five frusta. Don't change trees within a shot.
  st=[camera(j,t)for t in (0,.25,.5,.75,1)]
@@ -84,7 +95,7 @@ def elements(j,mode):
   valid=np.zeros(len(pt),bool)
   for i,(front,right,up,s) in enumerate(basisList):
    dv=delta[i]
-   if mode==1:dv[:,2]=-8.-pt[:,2]-cam[i,2]
+   if mode==1:dv[:,2]=level(j)*2-pt[:,2]-cam[i,2]
    depth=dv@front
    valid|=(depth>-r)&(abs(dv@right)<depth*s*1.815+r*1.61)&(abs(dv@up)<depth*s*1.035+r*1.55)
   if mode==2:valid[:]=True
@@ -109,6 +120,8 @@ def elements(j,mode):
   if kind in ('broad','broad2','kapok')and d>340:
    kind='grove' if kind=='broad' else ('grove2' if kind=='broad2' else 'flower')
   if kind=='shrub'and d>62:kind='bush'
+  if kind in ('grove','grove2','compact') and d<435 and mode==0:kind='canopy'+str(('grove','grove2','compact').index(kind))
+  if kind.startswith('bougain') and d>210:kind='mound';k*=.52
   if kind in ('broad','broad2','kapok') and d<39:kind='blossom'if kind=='kapok'else 'detail'
   if mode==1 and d>860 and kind in ('sedge','bush','mound','shrub'):continue
   foliage.setdefault(kind,[]).append((x,y,z0,k,cos(a),sin(a)))
@@ -120,18 +133,21 @@ def scene(mode,groups):
  loc.write(single)
  setv(p,sail=0.)
  for name,start0,n in fixed:
+  if name.startswith('15 花城广场/喷泉水柱'):
+   setv(p,district=5+['主喷','花冠','交织','外弧'].index(name.split(' · ')[-1]))
   boat='游船'in name
   if boat:setv(p,sail=1.)
   vao.render(vertices=n,first=start0,instances=1)
   if boat:setv(p,sail=0.)
+  if name.startswith('15 花城广场/喷泉水柱'):setv(p,district=0)
  for (start0,n),ar in leaves:
   loc.write(ar)
   vao.render(vertices=n,first=start0,instances=len(ar))
 def light(j,wide=False,walkers=None,tm=0.):
  eye,pt,l,day=camera(j,.5)
- rad=routes[j][4]
+ rad=routes[j][-2]
  if wide:rad,pt=2460.,origin
- if j==5 and not wide:pt=eye+(pt-eye)*.44
+ if j==walk_shots[0] and not wide:pt=eye+(pt-eye)*.87
  fb=farFB if wide else nearFB
  fb.use();fb.clear(depth=1.)
  ctx.enable(gl.DEPTH_TEST)
@@ -151,7 +167,7 @@ def frame(j,t,groups,shift=(0,0),wt=1.,fade=1.,caption=0.):
   fb=reflect if mode else canvas
   fb.use();fb.clear(depth=1.)
   (weather if mode else mirror).use(0)
-  for p in (sky,prog):setv(p,eye=pos,front=v,right=r,up=u,proj=(a*9/16,a),nearZ=near,day=day,size=tuple(map(float,fb.size)),flip=float(mode),timer=timer)
+  for p in (sky,prog):setv(p,eye=pos,front=v,right=r,up=u,proj=(a*9/16,a),nearZ=near,day=day,size=tuple(map(float,fb.size)),flip=float(mode),timer=timer,mirrorLevel=level(j))
   ctx.disable(gl.DEPTH_TEST);skyvao.render(vertices=3)
   ctx.enable(gl.DEPTH_TEST);scene(mode,groups[mode])
  ctx.disable(gl.DEPTH_TEST);col.build_mipmaps(0,6);col.use(5)
@@ -161,17 +177,17 @@ def frame(j,t,groups,shift=(0,0),wt=1.,fade=1.,caption=0.):
  gradevao.render(vertices=3)
  if wt<1:ctx.disable(gl.BLEND)
 def bands(j):
- setv(prog,movement=float(j in (4,5)))
+ setv(prog,movement=float(j in walk_shots))
  light(j)
  titles[int(j==len(routes)-1)].use(7)
- return [elements(j,0),elements(j,1)if routes[j][-1]else None]
+ return [elements(j,0),elements(j,1)if routes[j][-1] or level(j)>0 else None]
 def pixels(j,t,groups,aa=1,full=False):
  secs=routes[j][0];tm=t*secs;remain=(1-t)*secs
  def ramp(t):
   f=max(0,min(1,t));return f*f*(3-2*f)
  fade=1;caption=0.
  if full and j==0:fade=ramp((tm+.04)/.57);caption=ramp((tm-.51)/.73)*ramp((5.4-tm)/.75)
- if full and j==9:fade=ramp(remain/.95);caption=ramp((tm-3.74)/.66)
+ if full and j==len(routes)-1:fade=ramp(remain/.95);caption=ramp((tm-3.74)/.66)
  final.use();final.clear(0.,0.,0.,0.)
  xy=[(0,0)] if aa==1 else [(-.79,-.36),(.79,.36)] if aa==2 else [(-1.28,-.26),(.43,-.74),(1.28,.26),(-.43,.74)]
  for i,p in enumerate(xy):
@@ -179,7 +195,7 @@ def pixels(j,t,groups,aa=1,full=False):
  return final.read(components=4,alignment=1)
 def shoot(j,op):
  tic=time.time();tr=bands(j)
- crowd=elements(j,2) if j in (4,5) else None
+ crowd=elements(j,2) if j in walk_shots else None
  n=round(routes[j][0]*fps)
  if op=='film':
   dest=str(work/('take%02d.mp4'%j))

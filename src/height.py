@@ -16,7 +16,7 @@ data=json.loads((work/'data.json').read_text())[0]
 buf=c.buffer((work/'raw.bin').read_bytes())
 vao=c.vertex_array(p,[(buf,'3f 8x','pos')])
 for k,(a,n,*v) in data.items():
- if k.startswith(('01','02','03','07','08','09','05 公园/海心沙')):vao.render(vertices=n,first=a)
+ if k.startswith(('01','02','03','07','08','09','05 公园/海心沙','06 ','15 ')):vao.render(vertices=n,first=a)
 h=np.frombuffer(t.read(),dtype=np.float32).reshape(w,w).copy()*656/1.08
 from PIL import ImageDraw,ImageFilter
 ins=pickle.load(open(work/'inst.dat','rb'))

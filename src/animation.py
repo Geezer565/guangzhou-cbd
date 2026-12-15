@@ -37,10 +37,10 @@ for f,e in [(1,3.02),(910,3.02),(1090,1.26),(1256,.21),(1440,.078)]:
 o=b.data.objects.new('晨光',sun);group('11 镜头与灯光').objects.link(o);o.rotation_euler=Vector((-.808,.455,-.374)).to_track_quat('-Z','Y').to_euler()
 from flight import camera,routes,start
 sc.render.fps=24;sc.frame_start=1;sc.frame_end=1440
-shots=['三塔同框','塔顶环拍','穿越海心沙','大剧院','林带上空','树下花径','西塔玻璃','华灯初上','江上暮色','中轴望塔']
+shots=['三塔同框', '广州艺术博物院', '赤岗塔与广州塔', '海心桥', '桥上花径', '海心沙亚运公园', '音乐喷泉', '花城广场', '猎德大桥', '江上暮色', '中轴望塔']
 for j,(sec,*_)in enumerate(routes):
  name='%02d · %s'%(j+1,shots[j]);cam=b.data.cameras.new(name)
- cam.clip_start=.06 if j==5 else .84;cam.clip_end=16000
+ cam.clip_start=.06 if j in (4,6) else .84;cam.clip_end=16000
  o=b.data.objects.new(name,cam);group('11 镜头与灯光').objects.link(o)
  marker=sc.timeline_markers.new(name,frame=1+start(j)*24);marker.camera=o
  o.rotation_mode='QUATERNION'
@@ -59,10 +59,10 @@ for j,(sec,*_)in enumerate(routes):
 strip=sc.sequence_editor_create().strips.new_sound('珠江初光',str(Path('score.wav').resolve()),1,1)
 strip.sound.pack();sc.render.use_sequencer=False;sc.frame_set(1)
 """ +source[source.index('for area in b.context.screen.areas:'):]
-source=source.replace('时间线第 1 至 28 帧对应 28 个静态视角。','时间线为一分钟的十段航拍镜头，原声已内嵌。视频中的植被随风摆动、车船移动、玻璃反射、雾气、波光与调色由单独拍摄程序计算，工程内渲染有差异。')
+source=source.replace('时间线第 1 至 28 帧对应 28 个静态视角。','时间线为一分钟的十一段航拍镜头，原声已内嵌。视频中的植被随风摆动、车船移动、玻璃反射、雾气、波光与调色由单独拍摄程序计算，工程内渲染有差异。')
 source=source.replace('视频中的植被','视频中的行人步态、植被')
-source=source.replace("print('checked'", """assert sc.frame_end==1440 and len(sc.timeline_markers)==10 and sc.sequence_editor.strips[0].sound.packed_file
-sc.frame_set(1360);assert sc.camera.name.startswith("10")
+source=source.replace("print('checked'", """assert sc.frame_end==1440 and len(sc.timeline_markers)==11 and sc.sequence_editor.strips[0].sound.packed_file
+sc.frame_set(1360);assert sc.camera.name.startswith("11")
 print('checked'""")
 exec(compile(source,'blend.py','exec'))
 

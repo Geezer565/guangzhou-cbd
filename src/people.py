@@ -125,10 +125,12 @@ def plaza_visitors():
   a=tau*j/21+.056
   group(-86+32.4*cos(a),1142+22.8*sin(a),a+pi/2,pick1([1,2,2,3]),'photo' if j%3==0 else 'stand')
  part('14 城市生活/花城汇与浮岛木栈道')
- for y in (1187,1248,1269,1297,1398,1425,1461,1529,1553,1587,1608):
+ for y in (1187,1248,1269,1297,1332,1386,1461,1529,1553,1587,1608):
   group(-84+u(-5,5),y,pick1([0,pi]),pick1([1,2,3]),'walk',.48)
  for y in (1650,1672,1689,1744,1786,1822,1866):
   group(-94+18*sin((y-1634)/36),y,pick1([0,pi]),pick1([1,2]),'walk',1.14)
+ part('14 城市生活/海心桥与水舞台')
+ for x,y,z,a in promenade:human(x,y,z,a,pick1(['stand','photo','walk']))
  from config import work
  import json
  (work/'walkers.json').write_text(json.dumps(tracks),'utf8')

@@ -15,7 +15,7 @@ def src():
  if(col.a==10.&&pos.z>.25&&item.w<2.8){
    P.xy+=vec2(.012,.006)*min(9.,pos.z)*item.w*(.62*sin(timer*1.9+item.x+pos.z*.51)+.31*sin(timer*3.1+pos.y*.8+item.y));
  }''')
- swap('珠江新城 · 精细版','珠江新城 · 城市漫游')
+ swap('珠江新城 · 精细版','珠江初光 · 写实精修版')
  swap('let raw=Uint8Array','''for(let [unit,key] of [[2,"weather"],[3,"atlas"]]){
   let im=new Image();im.src=document.getElementById(key).textContent;await im.decode();
   g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,g.createTexture());
@@ -34,6 +34,8 @@ def src():
  swap('if(ds<39200','if(ds<14400')
  swap('  (trees[kind]??=[]).push','''  if(ds>170000&&kind.startsWith('broad'))kind=kind==='broad'?'grove':'grove2';
   if(ds>70000&&kind==='shrub')kind='bush';
+  if(!sh&&!pass&&ds<172000&&['grove','grove2','compact'].includes(kind))kind='canopy'+['grove','grove2','compact'].indexOf(kind);
+  if(ds>45000&&kind.startsWith('bougain')){kind='mound';k*=.52}
   (trees[kind]??=[]).push''')
  swap('1.6,2,3590','1.56,2,3590')
  swap("if(g.checkFramebufferStatus","if(g.checkFramebufferStatus")

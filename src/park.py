@@ -55,24 +55,8 @@ for i in range(22):
  beam(roofpt(a,115),seat(a,106,0),.56,steel)
  beam(roofpt(a,42),seat(a,99,16),.27,metal)
  beam(roofpt(a,42),roofpt(b,42),.21,milk)
-part('05 公园/海心沙 · 四组八面风帆')
-for j in range(4):
- x=-161-10*sin(pi*j/3);y=383+j*43
- disc(x,y,3,3,.48,4,titan,20)
- for s in [-1,1]:
-  beam((x,y+s*.8,1),(x,y+s*.21,87),.47,white,8)
-  for k in range(18):
-   u=k/18;v=u+1/18
-   def sail(t,a):return(x-4*sin(pi*t)*a,y+s*(1+18.65*a*(1-.69*t)),7+t*(67-9*a))
-   face([sail(u,0),sail(u,1),sail(v,1),sail(v,0)],mat('72bcdf',14))
-   for a in (0,1):beam(sail(u,a),sail(v,a),.18,white)
-   beam(sail(u,0),sail(u,1),.068,metal)
-  beam((x,y,87),sail(1,1),.081,sil)
-  beam((x,y,85),(x+20*s,y+6*s,1),.071,metal)
-  beam((x,y,4),(x-4,y+19*s,4),.42,white)
- disc(x,y,.5,.5,86.7,87.2,pink,8)
 # South plaza
-part('05 公园/花城广场 · 铺地与中轴花坛')
+part('15 花城广场/南广场 · 铺地与中轴花坛')
 prism(way(243319596),.04,.26,green)
 box(-88,896,117,548,.26,.405,tile)
 for i in range(10):
@@ -103,11 +87,13 @@ for x,y,w,d in [(-88,702,19,16),(-86,1142,27.4,17.5)]:
    a=tau*j/45;plant('flower',x+15*cos(a),y+12*sin(a),.84,.155)
  else:
   for j in range(80):
+   part("15 花城广场/音乐喷泉 · 外圈喷头")
    a=tau*j/80
    disc(x+w*.8*cos(a),y+d*.8*sin(a),.16,.16,.845,.96,golden,8)
    h=2.3+1.8*sin(4*a)**2
+   part("15 花城广场/喷泉水柱 · 外弧")
    rail([(x+w*(.8-.23*t)*cos(a),y+d*(.8-.23*t)*sin(a),.93+h*4*t*(1-t)) for t in np.linspace(0,1,10)],.065,ice,4)
-part('05 公园/花城汇 · 木栈道与浮岛湖')
+part('15 花城广场/花城汇 · 木栈道与浮岛湖')
 for s in (-1,1):
  strip([(-85+s*29,1152),(-85+s*50,1290),(-82+s*39,1500),(-85+s*59,1710),(-89+s*36,1910),(-70+s*13,2127)],9,.482,walk)
  strip([(-84+s*48,1250),(-84+s*99,1306),(-83+s*47,1378)],5,.46,tile)

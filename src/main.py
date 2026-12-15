@@ -5,23 +5,13 @@ exec(source[:source.index('# Canton Tower')])
 use('towers');use('twins');use('culture')
 exec(source[source.index('# waterfront'):source.index("part('05 公园/海心沙")].replace(',.85,gold)',',.145,gold)').replace(',.93,.93,4.7,5.9',',.24,.24,4.7,4.86').replace(',.28,zinc,4)',',.071,zinc,6)'))
 use('park');use('river')
-exec(source[source.index("part('06 桥梁/猎德大桥')"):source.index("part('04 珠江/游船')")].replace(',.45,milk)',',.16,metal)').replace('1.05,lamp','.47,milk').replace(',.85,gold)',',.22,gold)').replace('4.9,stone','3.35,sil').replace('4.8,y,a','3.33,y,a').replace(',.95,gold)',',.37,gold)').replace(',.35,milk)',',.12,white)'))
-part('06 桥梁/猎德大桥 · 路肩、隔离带和车道')
-for j in range(-3,4):
- x=881+4.1*j
- if j==0 or abs(j)==3:
-  beam((x+12,-350,16.48),(x-26.1,780,16.48),.35,stone)
- else:
-  for y in range(-350,780,12):
-   a=x-y*.0336;beam((a,y,16.046),(a-.18,y+5,16.046),.086,white)
-for y in range(-298,720,18):
- for h in (-1,1):
-  x=881-.0336*y+h*14.3;beam((x,y,16),(x,y,22),.09,steel)
-  beam((x,y,22),(x-1.6*h,y,22.4),.082,steel)
-  box(x-1.6*h,y,.84,.32,22.28,22.4,milk)
-  if R.random()<.69:plant(pick(['car','car2','car3']),x-h*pick([4,8,11]),y+U(-5,5),16.03,1,h*pi/2+.0336)
+# The replacement spans have their own decks and approaches.
+exec(source[source.index("part('06 桥梁/跨江桥面"):source.index("part('04 珠江/游船')")].replace('([(894,-400),(853,820)],32,16),','').replace('([(-950,-320),(-1033,230),(-1040,690)],48,14),','').replace(',([(-488,381),(-429,433)],12,5)','').replace(',.85,gold)',',.22,gold)').replace(',.35,milk)',',.12,white)'))
+use('bridges')
 # facades
+roofplots=[]
 def decor(p,x,y,w,d,h):
+ if int(key) not in special:roofplots.append((p,x,y,w,d,h))
  if min(w,d)<22:return
  t=R.getstate()
  # Recessed entry, paired glass doors, thin bronze canopy and edge lighting.
@@ -77,7 +67,12 @@ def decor(p,x,y,w,d,h):
  R.setstate(t)
 body=source[source.index('# buildings'):source.index('# foliage')]
 body=body.replace('prism(p,.02,h,col,roof);count+=1','prism(p,.02,h,col,roof);count+=1;decor(p,x,y,w,d,h)').replace('h,.85,c','h,.22,c').replace('h+8,.83,c','h+8,.25,c').replace('z,.43,zinc','z,.18,zinc').replace('),.61,c', '),.19,c').replace('490469707:309','490469707:309,312888942:360,240896445:0,521222276:0').replace('x=U(-5900,5900);y=U(-4700,6650)','x=U(-5900,5900);y=U(-4700,6650)').replace('box(x,y,U(33,89),U(34,88),0,h,pick(panels if h>120 else apt),0,roof)','box(x,y,U(33,80),U(34,82),0,h,pick(panels if h>120 else apt),.05,roof)')
+# Keep the original RNG progression for the adjacent blocks.
+special={1235572212,1336813586,847909993,312876745,295928085,511475343,511475344,511475345,511475346,511475348,511475349,511475350,511475351,511475352,544131099}
+body=body.replace(" p=ccw(p);col=", " if i in special:part('replaced')\n p=ccw(p);col=")
 exec(body)
+out.pop('replaced')
+
 # city beyond the data boundary, clustered groups and mountain outline
 for i in range(2000):
  x=U(-5400,5400);y=U(-4050,5700)
@@ -93,8 +88,9 @@ for j in range(3):
 exec(source[source.index("part('05 公园/江岸绿带')"):source.index("part('05 公园/中轴林带')")].replace('if abs(x)<1900:', 'if abs(x)<1900 and not(-366<x<173 and y<130):'))
 streets=source[source.index("part('10 街道/道路与行道树')"):source.index('# save')]
 streets=streets.replace('if k in [','if (-145<x<-25 and 655<y<1170) or (-350<x<160 and 360<y<541):continue\n if k in [').replace('beam((xx,yy,.84),(xx+u*3.3,yy+v*3.3,.84),.64,pick([lamp,milk,gold,pink]),4)',"plant(pick(['car','car2','car3']),xx,yy,.286,1,atan2(v,u))").replace(',.23,stone,3)',',.089,white,4)').replace(',.72,.72,0,3,lamp,5)',',.11,.11,0,3,lamp,6)')
+streets=streets[:streets.index('for j in range(5):\n y=-256')]+streets[streets.index('for x,y in [(-638'): ]
 exec(streets)
-part('05 公园/树下与花池')
+part('15 花城广场/树下与花池')
 for k in range(70):
  u=U(-1,1);v=U(-1,1)
  if abs(u)<.65:plant(pick(['broad','broad2','flower']),-87+u*260,-1-abs(v)*12,.25,U(.62,.92))
@@ -106,7 +102,7 @@ for s in [-1,1]:
   for i in range(40):
    u=x+U(-.73,.73);v=y+U(-4.9,4.9)
    pass
-part('05 公园/广场 · 导视与城市家具')
+part('15 花城广场/广场 · 导视与城市家具')
 for s in [-1,1]:
  x=-88+s*26.5;y=804
  box(x,y,1.28,.21,.43,3.28,titan)
@@ -128,11 +124,19 @@ use('plants')
 if Path('green.py').exists():use('green')
 use('edge')
 use('streetscape')
+use('square')
+use('plaza_garden')
+use('leafwork')
+use('haixin')
+use('landmarks')
+use('southmall')
+use('island')
+use('waterfront')
+use('courts')
+use('neighborhood')
 use('people')
 from config import work
 # save
 print('instances',len(instances))
 pickle.dump(instances,open(work/'inst.dat','wb'))
 exec(source[source.index('packed={}'):].replace(' in out.items():',' in list(out.items()):').replace(' packed[name]', ' del out[name]\n packed[name]'))
-
-
