@@ -42,7 +42,7 @@ def design(j):
   txt(526,904,edits,34)
   line(164,1015,2396,1015)
   txt(164,1110,'三维场景',35,jade)
-  txt(526,1110,'珠江初光  ·  广州珠江新城写实精修版',42)
+  txt(526,1110,'云游珠江  ·  广州珠江新城写实精修版',42)
   txt(526,1201,osm,33,dim)
  else:
   title,angle,caption,short=data[j]
@@ -87,6 +87,6 @@ if __name__=='__main__':
   ls.write_text('ffconcat version 1.0\n'+''.join("file 'side%d.mp4'\n"%j for j in range(8)))
   meta=chapters('珠江两岸 · 实拍与三维复原',[r[0]for r in data]+['影像来源'],[*range(0,57,8),60],notes)
   finish(['-f','concat','-safe','0','-i',ls],meta,'双镜广州_实拍与三维对比.mp4')
-  info=['双镜广州  /  珠江两岸','',credit,url,lic,edits,osm,'','左为实拍延时摄影，右为珠江初光·写实精修版的独立渲染。按画面估算机位与视角，未标定相机参数。两者的年代、天气、照明及人流不同。','','成片起点    原片秒数    地点与朝向']
+  info=['双镜广州  /  珠江两岸','',credit,url,lic,edits,osm,'','左为实拍延时摄影，右为云游珠江·写实精修版的独立渲染。按画面估算机位与视角，未标定相机参数。两者的年代、天气、照明及人流不同。','','成片起点    原片秒数    地点与朝向']
   for i,((a,b),r) in enumerate(zip(times,data)):info.append(f'00:{i*8:02d}    {a:5.2f} – {b:6.2f}    {r[0]} · {r[1]}')
   (root/'实拍出处与对照时间表.txt').write_text('\n'.join(info),'utf-8-sig')

@@ -56,7 +56,7 @@ for j,(sec,*_)in enumerate(routes):
   o.keyframe_insert(data_path="location",frame=frame);o.keyframe_insert(data_path="rotation_quaternion",frame=frame)
   cam.keyframe_insert(data_path="lens",frame=frame)
  if j==0:sc.camera=o
-strip=sc.sequence_editor_create().strips.new_sound('珠江初光',str(Path('score.wav').resolve()),1,1)
+strip=sc.sequence_editor_create().strips.new_sound('云游珠江',str(Path('score.wav').resolve()),1,1)
 strip.sound.pack();sc.render.use_sequencer=False;sc.frame_set(1)
 """ +source[source.index('for area in b.context.screen.areas:'):]
 source=source.replace('时间线第 1 至 28 帧对应 28 个静态视角。','时间线为一分钟的十一段航拍镜头，原声已内嵌。视频中的植被随风摆动、车船移动、玻璃反射、雾气、波光与调色由单独拍摄程序计算，工程内渲染有差异。')

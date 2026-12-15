@@ -1,4 +1,4 @@
-# 珠江初光 · Guangzhou CBD
+# 云游珠江 · Guangzhou CBD
 
 沿花城广场中轴往南，越过海心沙，在东西双塔之间看广州塔亮灯。
 
@@ -72,7 +72,7 @@ python build.py
 | 命令 | 输出 | 额外要求 |
 | --- | --- | --- |
 | `python build.py --blender` | 可编辑的 `Guangzhou-CBD.blend`，含 11 段相机动画和配乐 | OpenGL 4.3、`pip install bpy==5.3.1` |
-| `python build.py --film` | 《珠江初光》11 镜，4K 和 1080p | OpenGL 4.3、NVIDIA NVENC、FFmpeg |
+| `python build.py --film` | 《云游珠江》11 镜，4K 和 1080p | OpenGL 4.3、NVIDIA NVENC、FFmpeg |
 | `python build.py --river` | 《珠江两岸》9 镜，4K 和 1080p | 同上 |
 | `python build.py --compare "路径\Guangzhou2020.webm"` | 7 组实拍与模型分屏，2560 × 1440 | 同上，另需有权使用的[指定版本参考片](docs/sources.md) |
 
@@ -84,7 +84,7 @@ $env:W = "960"
 python film.py check 6
 ```
 
-打开 `build/check6_0.jpg` 至 `check6_2.jpg` 就能看到《珠江初光》的喷泉镜头。镜头编号从 0 开始，修改 [flight.py](src/flight.py) 时请保持全片 60 秒，以匹配配乐。
+打开 `build/check6_0.jpg` 至 `check6_2.jpg` 就能看到《云游珠江》的喷泉镜头。镜头编号从 0 开始，修改 [flight.py](src/flight.py) 时请保持全片 60 秒，以匹配配乐。
 
 ## 贡献与授权
 

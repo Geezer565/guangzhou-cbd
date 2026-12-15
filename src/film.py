@@ -61,7 +61,7 @@ def label(end):
  size=(W,H);im=Image.new('RGBA',size);p=ImageDraw.Draw(im)
  def font(name,px):return ImageFont.truetype('C:/Windows/Fonts/'+name,max(9,round(W*px/1920)))
  if not end:
-  p.text((W*.061,H*.733),'珠 江 两 岸' if river_film else '珠 江 新 城',font=font('simsun.ttc',65),fill=(255,250,239,252))
+  p.text((W*.061,H*.733),'珠 江 两 岸' if river_film else '云 游 珠 江',font=font('simsun.ttc',65),fill=(255,250,239,252))
   p.text((W*.063,H*.816),'G U A N G Z H O U    /    T W O   B A N K S' if river_film else 'G U A N G Z H O U    /    P E A R L   R I V E R',font=font('arial.ttf',15),fill=(255,245,229,237))
   p.line((W*.063,H*.712,W*.099,H*.712),fill=(255,220,162,243),width=max(1,round(W/850)))
  else:

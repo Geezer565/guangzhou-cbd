@@ -1,4 +1,4 @@
-"""珠江初光 / River at first light. Original 60-second instrumental with synthetic air and water."""
+"""云游珠江 / A Virtual Journey on the Pearl River. Original 60-second instrumental with synthetic air and water."""
 import sys, wave, math
 from pathlib import Path
 from functools import lru_cache

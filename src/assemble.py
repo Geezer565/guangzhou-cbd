@@ -15,7 +15,7 @@ def src():
  if(col.a==10.&&pos.z>.25&&item.w<2.8){
    P.xy+=vec2(.012,.006)*min(9.,pos.z)*item.w*(.62*sin(timer*1.9+item.x+pos.z*.51)+.31*sin(timer*3.1+pos.y*.8+item.y));
  }''')
- swap('珠江新城 · 精细版','珠江初光 · 写实精修版')
+
  swap('let raw=Uint8Array','''for(let [unit,key] of [[2,"weather"],[3,"atlas"]]){
   let im=new Image();im.src=document.getElementById(key).textContent;await im.decode();
   g.activeTexture(g.TEXTURE0+unit);g.bindTexture(g.TEXTURE_2D,g.createTexture());

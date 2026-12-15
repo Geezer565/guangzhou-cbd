@@ -3,7 +3,7 @@
 ## 许可范围
 
 - 本项目的 Python、JavaScript、GLSL、HTML 代码和文档采用 [MIT](../LICENSE)。离线 HTML 内嵌的地图和图像按下列条款处理。
-- 作者原创的地标外观、渲染图、三维漫游影片和合成配乐采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。转载或改编时，请标注 [Geezer565 · 珠江初光](https://github.com/Geezer565/guangzhou-cbd)、许可链接及所作修改。其他权利人拥有的内容不在此授权范围。
+- 作者原创的地标外观、渲染图、三维漫游影片和合成配乐采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。转载或改编时，请标注 [Geezer565 · 云游珠江](https://github.com/Geezer565/guangzhou-cbd)、许可链接及所作修改。其他权利人拥有的内容不在此授权范围。
 - 地图数据及其衍生数据库仍适用 ODbL 1.0。分发含地图的网页、模型或影像时，请保留地图署名和来源。相关地图节选和处理脚本随仓库提供。
 - 工程调用本机字体，未分发字体文件。参考照片、外部影片和第三方文献保留各自的权利与许可。
 
